@@ -31,11 +31,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="flex min-h-screen flex-col bg-[#0B0F19] font-sans text-slate-100 antialiased">
+      <body className="min-h-screen bg-[#0B0F19] font-sans text-slate-100 antialiased">
         <AccountProvider>
           <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <div className="flex min-h-screen flex-col lg:pl-[260px]">
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </div>
           <GlobalModals />
         </AccountProvider>
       </body>
