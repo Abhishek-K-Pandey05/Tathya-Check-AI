@@ -10,7 +10,6 @@ import {
   Info,
   Menu,
   ShieldCheck,
-  Sparkles,
   User,
   X,
 } from "lucide-react";
@@ -27,7 +26,7 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const { user, setAuthModalOpen, apiStatus } = useAccount();
+  const { user, setAuthModalOpen } = useAccount();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const planBadge =
@@ -96,32 +95,6 @@ export function Navbar() {
             );
           })}
         </nav>
-
-        {/* Engine Mode Indicator Card */}
-        <div className="mt-6 rounded-xl border border-white/[0.07] bg-[#111827]/75 p-3.5">
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-200">
-            <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
-            <span>Engine Status</span>
-          </div>
-          <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-400">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                apiStatus?.defaultMode === "live"
-                  ? "bg-emerald-400"
-                  : apiStatus?.defaultMode === "hybrid"
-                  ? "bg-cyan-400"
-                  : "bg-amber-400 animate-pulse"
-              }`}
-            />
-            <span>
-              {apiStatus?.defaultMode === "live"
-                ? "Live API Connected"
-                : apiStatus?.defaultMode === "hybrid"
-                ? "Hybrid (Live Search)"
-                : "Sample Demo Mode"}
-            </span>
-          </div>
-        </div>
       </div>
 
       {/* Bottom Plan + Account Area */}

@@ -3,7 +3,6 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AccountProvider } from "@/components/AccountProvider";
 import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
 import { GlobalModals } from "@/components/GlobalModals";
 
 const inter = Inter({
@@ -36,7 +35,6 @@ export default function RootLayout({
           <Navbar />
           <div className="flex min-h-screen flex-col lg:pl-[260px]">
             <main className="flex-1">{children}</main>
-            <Footer />
           </div>
           <GlobalModals />
         </AccountProvider>
