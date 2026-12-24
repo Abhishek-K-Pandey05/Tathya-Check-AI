@@ -214,22 +214,14 @@ function VerifyWorkbenchInner() {
         <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
           Ask an AI. Verify Every Claim.
         </h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-slate-400">
-          Choose your preferred AI model, generate an answer, and run Tathya
-          Check&apos;s independent 6-stage verification engine.
-        </p>
       </div>
 
       {/* 1. AI MODEL SELECTION PANEL */}
       <section className="mt-8">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3">
           <h2 className="text-sm font-semibold text-white">
             1. Select AI Model
           </h2>
-          <span className="text-xs text-slate-400">
-            Selected:{" "}
-            <strong className="text-cyan-300">{activeModelInfo.name}</strong>
-          </span>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
