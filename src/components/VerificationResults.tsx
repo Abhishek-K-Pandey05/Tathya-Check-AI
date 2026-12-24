@@ -37,7 +37,13 @@ function SourceFavicon({ domain }: { domain: string }) {
   );
 }
 
-export function VerificationResults({ report }: { report: VerificationReport }) {
+export function VerificationResults({
+  report,
+  showSources = true,
+}: {
+  report: VerificationReport;
+  showSources?: boolean;
+}) {
   const { canDownloadPdf, setUpgradeModalOpen, user } = useAccount();
   const [activeTab, setActiveTab] = useState<"all" | ClaimCategory>("all");
   const [downloading, setDownloading] = useState(false);
@@ -295,6 +301,7 @@ export function VerificationResults({ report }: { report: VerificationReport }) 
       </div>
 
       {/* C. TRUSTED SOURCES */}
+      {showSources && (
       <div className="glass-panel p-6">
         <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-4">
           <div>
@@ -369,6 +376,7 @@ export function VerificationResults({ report }: { report: VerificationReport }) 
           </div>
         )}
       </div>
+      )}
 
       {/* D. DETAILED VERIFICATION REPORT */}
       <div className="glass-panel border-blue-500/25 bg-[#121A2A]/95 p-6">

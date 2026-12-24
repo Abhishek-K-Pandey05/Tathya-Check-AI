@@ -428,7 +428,7 @@ function VerifyWorkbenchInner() {
       {/* 5. RESULTS DASHBOARD & REPORT */}
       {report && (
         <div ref={resultsRef} className="mt-8 scroll-mt-24">
-          <VerificationResults report={report} />
+          <VerificationResults report={report} showSources={false} />
         </div>
       )}
     </div>
