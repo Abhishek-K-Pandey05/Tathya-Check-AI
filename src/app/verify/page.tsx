@@ -227,6 +227,8 @@ function VerifyWorkbenchInner() {
           className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium ${
             apiStatus?.defaultMode === "live"
               ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+              : apiStatus?.defaultMode === "hybrid"
+              ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
               : "border-amber-500/30 bg-amber-500/10 text-amber-300"
           }`}
         >
@@ -234,11 +236,15 @@ function VerifyWorkbenchInner() {
             className={`h-2 w-2 rounded-full ${
               apiStatus?.defaultMode === "live"
                 ? "bg-emerald-400"
+                : apiStatus?.defaultMode === "hybrid"
+                ? "bg-cyan-400"
                 : "bg-amber-400 animate-pulse"
             }`}
           />
           {apiStatus?.defaultMode === "live"
             ? "Live API Mode"
+            : apiStatus?.defaultMode === "hybrid"
+            ? "Hybrid Mode (Live Search)"
             : "Sample Demo Mode"}
         </div>
       </div>
@@ -248,11 +254,27 @@ function VerifyWorkbenchInner() {
         <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-blue-500/20 bg-blue-500/[0.07] px-4 py-3 text-xs text-blue-200">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" />
           <p className="leading-relaxed">
-            <strong>Transparent Mode Notice:</strong> Live AI or search API keys
-            aren&apos;t configured yet in <code className="text-cyan-300">.env.local</code>.
-            Try any curated sample question below to inspect full claim-level
-            verification backed by real canonical official portals, clearly labeled
-            as Sample Demo Data.
+            {apiStatus.defaultMode === "hybrid" ? (
+              <>
+                <strong>Hybrid Mode Active:</strong> Live source verification is{" "}
+                <strong className="text-cyan-300">enabled</strong> via{" "}
+                <code className="text-cyan-300">
+                  {apiStatus.liveSearchProvider.toUpperCase()}
+                </code>{" "}
+                reference lookup. Add AI model API keys in{" "}
+                <code className="text-cyan-300">.env.local</code> to switch AI
+                answer generation from sample mode to live model responses.
+              </>
+            ) : (
+              <>
+                <strong>Transparent Mode Notice:</strong> Live AI or search API
+                keys aren&apos;t configured yet in{" "}
+                <code className="text-cyan-300">.env.local</code>. Try any
+                curated sample question below to inspect full claim-level
+                verification backed by real canonical official portals, clearly
+                labeled as Sample Demo Data.
+              </>
+            )}
           </p>
         </div>
       )}

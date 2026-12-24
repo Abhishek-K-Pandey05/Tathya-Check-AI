@@ -108,12 +108,16 @@ export function Navbar() {
               className={`h-2 w-2 rounded-full ${
                 apiStatus?.defaultMode === "live"
                   ? "bg-emerald-400"
+                  : apiStatus?.defaultMode === "hybrid"
+                  ? "bg-cyan-400"
                   : "bg-amber-400 animate-pulse"
               }`}
             />
             <span>
               {apiStatus?.defaultMode === "live"
                 ? "Live API Connected"
+                : apiStatus?.defaultMode === "hybrid"
+                ? "Hybrid (Live Search)"
                 : "Sample Demo Mode"}
             </span>
           </div>
