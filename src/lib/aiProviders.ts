@@ -57,34 +57,47 @@ async function callOpenAICompatible(
 }
 
 async function callGemini(apiKey: string, question: string): Promise<string> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
-      apiKey
-    )}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                text: `Answer clearly and concisely with concrete factual statements:\n\n${question}`,
-              },
-            ],
-          },
-        ],
-      }),
+  const candidates = [
+    process.env.GEMINI_MODEL || "gemini-3.8-flash",
+    "gemini-flash-lite-latest",
+  ];
+  let lastStatus = 0;
+
+  for (const modelName of candidates) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        modelName
+      )}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `Answer clearly and concisely with concrete factual statements:\n\n${question}`,
+                },
+              ],
+            },
+          ],
+        }),
+      }
+    );
+    if (res.ok) {
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      return (
+        data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim() ??
+        "No response text returned."
+      );
     }
-  );
-  if (!res.ok) throw new Error(`Gemini returned HTTP ${res.status}`);
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  return (
-    data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim() ??
-    "No response text returned."
-  );
+    lastStatus = res.status;
+    if (res.status !== 404 && res.status !== 503) break;
+  }
+
+  throw new Error(`Gemini returned HTTP ${lastStatus}`);
 }
 
 async function callAnthropic(apiKey: string, question: string): Promise<string> {
@@ -96,7 +109,7 @@ async function callAnthropic(apiKey: string, question: string): Promise<string> 
       "anthropic-version": "2023-06-01",
     },
     body: JSON.stringify({
-      model: "claude-3-5-sonnet-20241022",
+      model: process.env.ANTHROPIC_MODEL || "claude-3-5-sonnet-20241022",
       max_tokens: 650,
       messages: [{ role: "user", content: question }],
     }),
@@ -129,7 +142,7 @@ export async function generateAIAnswer(
       const answer = await callOpenAICompatible(
         "https://api.openai.com/v1",
         process.env.OPENAI_API_KEY,
-        "gpt-4o-mini",
+        process.env.OPENAI_MODEL || "gpt-4o-mini",
         question
       );
       return { answer, isSample: false, notice: `Live response from ${model.name} (OpenAI API).` };
@@ -146,7 +159,7 @@ export async function generateAIAnswer(
       const answer = await callOpenAICompatible(
         "https://api.deepseek.com/v1",
         process.env.DEEPSEEK_API_KEY,
-        "deepseek-chat",
+        process.env.DEEPSEEK_MODEL || "deepseek-chat",
         question
       );
       return { answer, isSample: false, notice: `Live response from ${model.name} (DeepSeek API).` };
@@ -155,7 +168,7 @@ export async function generateAIAnswer(
       const answer = await callOpenAICompatible(
         "https://api.x.ai/v1",
         process.env.XAI_API_KEY,
-        "grok-2-latest",
+        process.env.XAI_MODEL || "grok-3-mini",
         question
       );
       return { answer, isSample: false, notice: `Live response from ${model.name} (xAI API).` };
@@ -164,10 +177,10 @@ export async function generateAIAnswer(
       const answer = await callOpenAICompatible(
         process.env.META_AI_BASE_URL || "https://api.groq.com/openai/v1",
         process.env.META_AI_API_KEY,
-        process.env.META_AI_MODEL || "llama-3.3-70b-versatile",
+        process.env.META_AI_MODEL || "openai/gpt-oss-120b",
         question
       );
-      return { answer, isSample: false, notice: `Live response from ${model.name} (Llama API).` };
+      return { answer, isSample: false, notice: `Live response from ${model.name} (Groq API).` };
     }
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Unknown API error";
