@@ -19,8 +19,8 @@ const DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434/v1";
 
 // Ordered to try fast, reliable providers first during auto-fallback
 const FALLBACK_ORDER: AIModelId[] = [
-  "gemini",
   "meta",
+  "gemini",
   "chatgpt",
   "claude",
   "deepseek",
@@ -81,7 +81,11 @@ async function callOpenAICompatible(
   return stripThinkTags(raw) || "No response text returned.";
 }
 
-async function callGemini(apiKey: string, question: string): Promise<string> {
+async function callGemini(
+  apiKey: string,
+  question: string,
+  timeoutMs = 12_000
+): Promise<string> {
   const candidates = [
     process.env.GEMINI_MODEL || "gemini-3.8-flash",
     "gemini-flash-lite-latest",
@@ -107,7 +111,7 @@ async function callGemini(apiKey: string, question: string): Promise<string> {
             },
           ],
         }),
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(timeoutMs),
       }
     );
     if (res.ok) {
