@@ -95,10 +95,9 @@ async function callGemini(
   question: string,
   timeoutMs = 12_000
 ): Promise<string> {
-  const candidates = [
-    process.env.GEMINI_MODEL || "gemini-3.8-flash",
-    "gemini-flash-lite-latest",
-  ];
+  const candidates = process.env.GEMINI_MODEL
+    ? [process.env.GEMINI_MODEL, "gemini-flash-lite-latest"]
+    : ["gemini-flash-lite-latest", "gemini-3.8-flash"];
   let lastStatus = 0;
 
   for (const modelName of candidates) {
