@@ -53,9 +53,8 @@ const FEATURES = [
 export default function HomePage() {
   return (
     <div className="relative overflow-hidden">
-      {/* Background atmospheric glow + subtle grid */}
+      {/* Background atmospheric glow */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[640px] bg-hero-glow" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[640px] subtle-grid opacity-60 [mask-image:linear-gradient(to_bottom,white,transparent)]" />
 
       {/* HERO SECTION */}
       <section className="relative mx-auto max-w-7xl px-4 pb-14 pt-10 sm:px-6 lg:px-8 lg:pb-16 lg:pt-14">

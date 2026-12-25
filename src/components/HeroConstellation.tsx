@@ -333,10 +333,6 @@ export function HeroConstellation() {
 
         {/* Central Tathya Check Hub */}
         <div className="relative flex items-center justify-center">
-          {/* Concentric hairline rings strictly centered on the hub */}
-          <div className="pointer-events-none absolute h-[252px] w-[252px] rounded-full border border-cyan-400/12 lg:h-[278px] lg:w-[278px]" />
-          <div className="pointer-events-none absolute h-[320px] w-[320px] rounded-full border border-dashed border-blue-400/12 lg:h-[356px] lg:w-[356px]" />
-
           <motion.div
             ref={hubRef}
             animate={
@@ -353,21 +349,6 @@ export function HeroConstellation() {
             transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
             className="relative flex h-[192px] w-[192px] flex-col items-center justify-center rounded-3xl border border-cyan-400/35 bg-gradient-to-b from-[#172235] to-[#0E1525] p-5 text-center backdrop-blur-xl lg:h-[214px] lg:w-[214px]"
           >
-            {/* Subtle arrival ring pulse synced with active step */}
-            {!prefersReducedMotion && (
-              <motion.span
-                key={`hub-ring-${activeId}-${pulseCount}`}
-                initial={{ opacity: 0.45, scale: 0.96 }}
-                animate={{ opacity: 0, scale: 1.12 }}
-                transition={{
-                  duration: 0.85,
-                  delay: 0.55,
-                  ease: SMOOTH_EASE,
-                }}
-                className="pointer-events-none absolute inset-0 rounded-3xl border border-cyan-400/50"
-              />
-            )}
-
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 shadow-lg shadow-blue-500/35 lg:h-16 lg:w-16">
               <ShieldCheck className="h-7 w-7 text-white lg:h-8 lg:w-8" />
             </div>
@@ -407,7 +388,6 @@ export function HeroConstellation() {
       {/* Mobile Layout: Clean Centered Hub + 2x3 Model Grid */}
       <div className="relative z-10 flex flex-col items-center gap-5 sm:hidden">
         <div className="relative flex items-center justify-center">
-          <div className="pointer-events-none absolute h-36 w-36 rounded-full border border-cyan-400/15" />
           <div className="relative flex h-28 w-28 flex-col items-center justify-center rounded-3xl border border-cyan-400/35 bg-gradient-to-b from-[#172235] to-[#0E1525] p-3 text-center shadow-[0_0_32px_-12px_rgba(6,182,212,0.45)]">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500">
               <ShieldCheck className="h-5 w-5 text-white" />
