@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { HeroConstellation } from "@/components/HeroConstellation";
 import { AIModelLogo } from "@/components/AIModelLogo";
-import { AI_MODELS, VERIFICATION_STAGES } from "@/lib/models";
+import { PipelinePreview } from "@/components/PipelinePreview";
+import { AI_MODELS } from "@/lib/models";
 
 const FEATURES = [
   {
@@ -235,23 +236,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:col-span-7">
-              {VERIFICATION_STAGES.map((stage) => (
-                <div key={stage.id} className="glass-panel p-5">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 font-mono text-xs font-bold text-blue-300 ring-1 ring-blue-500/30">
-                      0{stage.id}
-                    </span>
-                    <h3 className="text-sm font-semibold text-white leading-snug">
-                      {stage.title}
-                    </h3>
-                  </div>
-                  <p className="mt-2.5 text-xs leading-relaxed text-slate-400">
-                    {stage.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <PipelinePreview />
           </div>
         </div>
       </section>
