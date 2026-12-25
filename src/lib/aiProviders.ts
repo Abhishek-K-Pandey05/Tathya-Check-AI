@@ -48,7 +48,11 @@ export function getConfiguredModelIds(): AIModelId[] {
 }
 
 function stripThinkTags(text: string): string {
-  return text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  // Remove completed <think>...</think> blocks and any truncated trailing <think> block
+  return text
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/<think>[\s\S]*$/gi, "")
+    .trim();
 }
 
 async function callOpenAICompatible(
@@ -75,7 +79,7 @@ async function callOpenAICompatible(
         { role: "user", content: question },
       ],
       temperature: 0.4,
-      max_tokens: 650,
+      max_tokens: 1800,
     }),
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -87,7 +91,11 @@ async function callOpenAICompatible(
     choices?: Array<{ message?: { content?: string } }>;
   };
   const raw = data.choices?.[0]?.message?.content?.trim() ?? "";
-  return stripThinkTags(raw) || "No response text returned.";
+  const cleaned = stripThinkTags(raw);
+  if (!cleaned) {
+    throw new Error(`Model ${model} returned an empty response`);
+  }
+  return cleaned;
 }
 
 async function callGemini(
