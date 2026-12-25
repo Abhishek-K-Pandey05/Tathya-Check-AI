@@ -5,9 +5,27 @@ import { matchSampleScenario } from "./sampleData";
 /**
  * Modular AI Provider Adapter layer.
  * Connects to official REST APIs for all 6 AI models when API keys are set
- * in environment variables (.env.local). Gracefully returns clearly labeled
- * demonstration answers when keys are absent.
+ * in environment variables (.env.local). When a model's key is missing or
+ * its API call fails:
+ *  1. Attempts local open-weight inference via Ollama (OLLAMA_BASE_URL) for
+ *     open-weight models (DeepSeek, Meta/Llama) or when OLLAMA_MODEL is set.
+ *  2. Automatically falls back to another working configured live cloud
+ *     provider, transparently labeling which provider generated the answer.
+ *  3. Falls back to clearly labeled Sample Demo Data if no live/local model
+ *     can be reached.
  */
+
+const DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434/v1";
+
+// Ordered to try fast, reliable providers first during auto-fallback
+const FALLBACK_ORDER: AIModelId[] = [
+  "gemini",
+  "meta",
+  "chatgpt",
+  "claude",
+  "deepseek",
+  "grok",
+];
 
 export function getConfiguredModelIds(): AIModelId[] {
   const configured: AIModelId[] = [];
@@ -20,11 +38,16 @@ export function getConfiguredModelIds(): AIModelId[] {
   return configured;
 }
 
+function stripThinkTags(text: string): string {
+  return text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}
+
 async function callOpenAICompatible(
   baseUrl: string,
   apiKey: string,
   model: string,
-  question: string
+  question: string,
+  timeoutMs = 20_000
 ): Promise<string> {
   const res = await fetch(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
@@ -45,6 +68,7 @@ async function callOpenAICompatible(
       temperature: 0.4,
       max_tokens: 650,
     }),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!res.ok) {
@@ -53,7 +77,8 @@ async function callOpenAICompatible(
   const data = (await res.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
   };
-  return data.choices?.[0]?.message?.content?.trim() ?? "No response text returned.";
+  const raw = data.choices?.[0]?.message?.content?.trim() ?? "";
+  return stripThinkTags(raw) || "No response text returned.";
 }
 
 async function callGemini(apiKey: string, question: string): Promise<string> {
@@ -82,6 +107,7 @@ async function callGemini(apiKey: string, question: string): Promise<string> {
             },
           ],
         }),
+        signal: AbortSignal.timeout(20_000),
       }
     );
     if (res.ok) {
@@ -89,8 +115,10 @@ async function callGemini(apiKey: string, question: string): Promise<string> {
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
       };
       return (
-        data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim() ??
-        "No response text returned."
+        data.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text ?? "")
+          .join("")
+          .trim() ?? "No response text returned."
       );
     }
     lastStatus = res.status;
@@ -113,6 +141,7 @@ async function callAnthropic(apiKey: string, question: string): Promise<string> 
       max_tokens: 650,
       messages: [{ role: "user", content: question }],
     }),
+    signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`Anthropic returned HTTP ${res.status}`);
   const data = (await res.json()) as {
@@ -127,6 +156,133 @@ async function callAnthropic(apiKey: string, question: string): Promise<string> 
   );
 }
 
+/**
+ * Attempts local open-weight inference via Ollama when running locally.
+ * - Matches installed DeepSeek weights for "deepseek"
+ * - Matches installed Llama weights for "meta"
+ * - Uses OLLAMA_MODEL for any model only if explicitly configured
+ */
+async function tryCallOllama(
+  modelId: AIModelId,
+  question: string
+): Promise<{ answer: string; modelName: string } | null> {
+  const baseUrl = (
+    process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL
+  ).replace(/\/$/, "");
+
+  let installed: string[] = [];
+  try {
+    const probe = await fetch(`${baseUrl}/models`, {
+      signal: AbortSignal.timeout(1200),
+    });
+    if (!probe.ok) return null;
+    const data = (await probe.json()) as { data?: Array<{ id?: string }> };
+    installed = (data.data ?? [])
+      .map((m) => m.id?.trim() ?? "")
+      .filter(Boolean);
+  } catch {
+    return null;
+  }
+
+  if (installed.length === 0) return null;
+
+  let chosenModel: string | undefined;
+  if (modelId === "deepseek") {
+    chosenModel =
+      process.env.OLLAMA_DEEPSEEK_MODEL ||
+      installed.find((id) => /deepseek/i.test(id));
+  } else if (modelId === "meta") {
+    chosenModel =
+      process.env.OLLAMA_META_MODEL ||
+      installed.find((id) => /llama/i.test(id));
+  } else if (process.env.OLLAMA_MODEL) {
+    chosenModel = process.env.OLLAMA_MODEL;
+  }
+
+  if (!chosenModel) return null;
+
+  try {
+    const answer = await callOpenAICompatible(
+      baseUrl,
+      "ollama",
+      chosenModel,
+      question,
+      60_000
+    );
+    return { answer, modelName: chosenModel };
+  } catch {
+    return null;
+  }
+}
+
+function hasApiKeyForModel(modelId: AIModelId): boolean {
+  switch (modelId) {
+    case "chatgpt":
+      return Boolean(process.env.OPENAI_API_KEY);
+    case "gemini":
+      return Boolean(process.env.GEMINI_API_KEY);
+    case "claude":
+      return Boolean(process.env.ANTHROPIC_API_KEY);
+    case "deepseek":
+      return Boolean(process.env.DEEPSEEK_API_KEY);
+    case "grok":
+      return Boolean(process.env.XAI_API_KEY);
+    case "meta":
+      return Boolean(process.env.META_AI_API_KEY);
+  }
+}
+
+async function callDirectCloudProvider(
+  modelId: AIModelId,
+  question: string
+): Promise<{ answer: string; providerLabel: string } | null> {
+  if (modelId === "chatgpt" && process.env.OPENAI_API_KEY) {
+    const answer = await callOpenAICompatible(
+      "https://api.openai.com/v1",
+      process.env.OPENAI_API_KEY,
+      process.env.OPENAI_MODEL || "gpt-4o-mini",
+      question
+    );
+    return { answer, providerLabel: "OpenAI API" };
+  }
+  if (modelId === "gemini" && process.env.GEMINI_API_KEY) {
+    const answer = await callGemini(process.env.GEMINI_API_KEY, question);
+    return { answer, providerLabel: "Gemini API" };
+  }
+  if (modelId === "claude" && process.env.ANTHROPIC_API_KEY) {
+    const answer = await callAnthropic(process.env.ANTHROPIC_API_KEY, question);
+    return { answer, providerLabel: "Anthropic API" };
+  }
+  if (modelId === "deepseek" && process.env.DEEPSEEK_API_KEY) {
+    const answer = await callOpenAICompatible(
+      "https://api.deepseek.com/v1",
+      process.env.DEEPSEEK_API_KEY,
+      process.env.DEEPSEEK_MODEL || "deepseek-chat",
+      question
+    );
+    return { answer, providerLabel: "DeepSeek API" };
+  }
+  if (modelId === "grok" && process.env.XAI_API_KEY) {
+    const answer = await callOpenAICompatible(
+      "https://api.x.ai/v1",
+      process.env.XAI_API_KEY,
+      process.env.XAI_MODEL || "grok-3-mini",
+      question
+    );
+    return { answer, providerLabel: "xAI API" };
+  }
+  if (modelId === "meta" && process.env.META_AI_API_KEY) {
+    const answer = await callOpenAICompatible(
+      process.env.META_AI_BASE_URL || "https://api.groq.com/openai/v1",
+      process.env.META_AI_API_KEY,
+      process.env.META_AI_MODEL || "openai/gpt-oss-120b",
+      question
+    );
+    return { answer, providerLabel: "Groq API" };
+  }
+  return null;
+}
+
 export async function generateAIAnswer(
   modelId: AIModelId,
   question: string
@@ -136,81 +292,78 @@ export async function generateAIAnswer(
   notice: string;
 }> {
   const model = AI_MODEL_MAP[modelId] ?? AI_MODEL_MAP.chatgpt;
+  const primaryConfigured = hasApiKeyForModel(modelId);
+  let primaryError: string | null = null;
 
-  try {
-    if (modelId === "chatgpt" && process.env.OPENAI_API_KEY) {
-      const answer = await callOpenAICompatible(
-        "https://api.openai.com/v1",
-        process.env.OPENAI_API_KEY,
-        process.env.OPENAI_MODEL || "gpt-4o-mini",
-        question
-      );
-      return { answer, isSample: false, notice: `Live response from ${model.name} (OpenAI API).` };
+  // 1. Try the requested model's direct cloud API when configured
+  if (primaryConfigured) {
+    try {
+      const direct = await callDirectCloudProvider(modelId, question);
+      if (direct) {
+        return {
+          answer: direct.answer,
+          isSample: false,
+          notice: `Live response from ${model.name} (${direct.providerLabel}).`,
+        };
+      }
+    } catch (error) {
+      primaryError =
+        error instanceof Error ? error.message : "Unknown API error";
     }
-    if (modelId === "gemini" && process.env.GEMINI_API_KEY) {
-      const answer = await callGemini(process.env.GEMINI_API_KEY, question);
-      return { answer, isSample: false, notice: `Live response from ${model.name} (Gemini API).` };
-    }
-    if (modelId === "claude" && process.env.ANTHROPIC_API_KEY) {
-      const answer = await callAnthropic(process.env.ANTHROPIC_API_KEY, question);
-      return { answer, isSample: false, notice: `Live response from ${model.name} (Anthropic API).` };
-    }
-    if (modelId === "deepseek" && process.env.DEEPSEEK_API_KEY) {
-      const answer = await callOpenAICompatible(
-        "https://api.deepseek.com/v1",
-        process.env.DEEPSEEK_API_KEY,
-        process.env.DEEPSEEK_MODEL || "deepseek-chat",
-        question
-      );
-      return { answer, isSample: false, notice: `Live response from ${model.name} (DeepSeek API).` };
-    }
-    if (modelId === "grok" && process.env.XAI_API_KEY) {
-      const answer = await callOpenAICompatible(
-        "https://api.x.ai/v1",
-        process.env.XAI_API_KEY,
-        process.env.XAI_MODEL || "grok-3-mini",
-        question
-      );
-      return { answer, isSample: false, notice: `Live response from ${model.name} (xAI API).` };
-    }
-    if (modelId === "meta" && process.env.META_AI_API_KEY) {
-      const answer = await callOpenAICompatible(
-        process.env.META_AI_BASE_URL || "https://api.groq.com/openai/v1",
-        process.env.META_AI_API_KEY,
-        process.env.META_AI_MODEL || "openai/gpt-oss-120b",
-        question
-      );
-      return { answer, isSample: false, notice: `Live response from ${model.name} (Groq API).` };
-    }
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : "Unknown API error";
-    const sample = matchSampleScenario(question);
-    if (sample) {
-      return {
-        answer: sample.aiAnswer,
-        isSample: true,
-        notice: `${model.name} API call failed (${msg}). Falling back to clearly labeled Sample Demo Data.`,
-      };
-    }
+  }
+
+  const reasonText = primaryError
+    ? `${model.name} API call failed (${primaryError})`
+    : `${model.name} API key (${model.envKey}) is not configured`;
+
+  // 2. Try local open-weight model via Ollama (DeepSeek, Meta/Llama, or explicit OLLAMA_MODEL)
+  const localResult = await tryCallOllama(modelId, question);
+  if (localResult) {
     return {
-      answer: `[Sample Demo Placeholder] The live ${model.name} API call returned an error (${msg}). Please verify your ${model.envKey} configuration in .env.local or select one of the curated sample questions to preview the full claim verification workflow.`,
-      isSample: true,
-      notice: `API error (${msg}) — sample mode active.`,
+      answer: localResult.answer,
+      isSample: false,
+      notice: `${reasonText} — generated locally via Ollama (${localResult.modelName}).`,
     };
   }
 
-  // No API key configured for this model -> transparent Sample Demo Mode
+  // 3. Auto-fallback to another working configured live cloud provider (transparently labeled)
+  for (const fallbackId of FALLBACK_ORDER) {
+    if (fallbackId === modelId || !hasApiKeyForModel(fallbackId)) continue;
+    try {
+      const fb = await callDirectCloudProvider(fallbackId, question);
+      if (fb) {
+        const fbModel = AI_MODEL_MAP[fallbackId];
+        return {
+          answer: fb.answer,
+          isSample: false,
+          notice: `${reasonText} — auto-fallback answered live by ${fbModel.name} (${fb.providerLabel}).`,
+        };
+      }
+    } catch {
+      // Continue trying next configured live provider
+    }
+  }
+
+  // 4. Final fallback: transparent Sample Demo Mode
   const sample = matchSampleScenario(question);
   if (sample) {
     return {
       answer: sample.aiAnswer,
       isSample: true,
-      notice: `Sample Demo Answer — Set ${model.envKey} in .env.local for live ${model.name} responses.`,
+      notice: `${reasonText}. No local Ollama or backup live provider responded — showing clearly labeled Sample Demo Data.`,
+    };
+  }
+
+  if (primaryError) {
+    return {
+      answer: `[Sample Demo Placeholder] ${reasonText}, and no local Ollama or backup live provider responded. Please verify your ${model.envKey} configuration in .env.local or select one of the curated sample questions to preview the full claim verification workflow.`,
+      isSample: true,
+      notice: `API error (${primaryError}) — sample mode active.`,
     };
   }
 
   return {
-    answer: `Live API key (${model.envKey}) is not configured for ${model.name}, so Tathya Check is running in Sample Demo Mode for custom prompts. You can click "Verify Answer" below to test the real local NLP Claim Extractor on this text, or pick one of the curated sample questions (Chandrayaan-3, Health Myths, Paris Agreement, or RBI Inflation) to inspect a full claim-by-claim verification report with canonical official source portals. Add ${model.envKey} and TAVILY_API_KEY in .env.local to unlock live answers and real-time web verification.`,
+    answer: `Live API key (${model.envKey}) is not configured for ${model.name}, and no local Ollama or backup live provider responded. You can click "Verify Answer" below to test the real local NLP Claim Extractor on this text, or pick one of the curated sample questions (Chandrayaan-3, Health Myths, Paris Agreement, or RBI Inflation). Add ${model.envKey}, install Ollama for open-weight models (DeepSeek / Llama), or add TAVILY_API_KEY in .env.local to unlock live answers and real-time web verification.`,
     isSample: true,
     notice: `Sample Demo Mode — ${model.envKey} is not configured.`,
   };
