@@ -186,6 +186,13 @@ async function tryCallOllama(
   modelId: AIModelId,
   question: string
 ): Promise<{ answer: string; modelName: string } | null> {
+  // Skip probing localhost Ollama on serverless cloud hosts unless an explicit
+  // remote OLLAMA_BASE_URL is configured.
+  const isServerless = Boolean(process.env.VERCEL || process.env.NETLIFY);
+  if (isServerless && !process.env.OLLAMA_BASE_URL) {
+    return null;
+  }
+
   const baseUrl = (
     process.env.OLLAMA_BASE_URL || DEFAULT_OLLAMA_BASE_URL
   ).replace(/\/$/, "");

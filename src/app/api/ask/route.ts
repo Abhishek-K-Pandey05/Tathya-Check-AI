@@ -3,6 +3,10 @@ import { generateAIAnswer } from "@/lib/aiProviders";
 import { AI_MODEL_MAP } from "@/lib/models";
 import type { AIModelId } from "@/types";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {

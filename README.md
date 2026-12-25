@@ -99,3 +99,23 @@ Add any of these keys in `.env.local` (never commit `.env.local`):
 npm run build
 npm run start
 ```
+
+---
+
+## Deploying to Vercel & Netlify
+
+The repository includes both `vercel.json` and `netlify.toml` (Node 20 LTS, SSR + API routes enabled via `@netlify/plugin-nextjs`). Serverless API routes automatically skip local `localhost:11434` Ollama probes unless `OLLAMA_BASE_URL` is explicitly set to a public endpoint.
+
+### Environment Variables to Add in Vercel / Netlify Dashboard
+
+Add whichever keys you want active (never commit `.env.local`):
+
+- **AI Providers:** `GEMINI_API_KEY`, `META_AI_API_KEY` (with `META_AI_BASE_URL=https://api.groq.com/openai/v1` and `META_AI_MODEL=openai/gpt-oss-120b`), plus optional `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `XAI_API_KEY`
+- **Source Verification:** `ENABLE_OPEN_REFERENCE_APIS=true` (free Wikipedia lookup), or optional `TAVILY_API_KEY` / `SERPER_API_KEY`
+- **Optional Auth/DB:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+### Vercel
+Import the GitHub repo — Vercel auto-detects Next.js from `vercel.json`. Add your env vars under **Project Settings → Environment Variables**, then deploy.
+
+### Netlify
+Import the GitHub repo — Netlify reads `netlify.toml` (`command = "npm run build"`, `publish = ".next"`, `@netlify/plugin-nextjs`, `NODE_VERSION = "20"`). Add your env vars under **Site configuration → Environment variables**, then deploy.
