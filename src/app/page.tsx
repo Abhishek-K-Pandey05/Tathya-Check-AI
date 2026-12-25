@@ -58,13 +58,13 @@ export default function HomePage() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[640px] subtle-grid opacity-60 [mask-image:linear-gradient(to_bottom,white,transparent)]" />
 
       {/* HERO SECTION */}
-      <section className="relative mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:px-8 lg:pb-24 lg:pt-20">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
+      <section className="relative mx-auto max-w-7xl px-4 pb-14 pt-10 sm:px-6 lg:px-8 lg:pb-16 lg:pt-14">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="lg:col-span-6"
+            className="lg:col-span-5"
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3.5 py-1.5 text-xs font-medium text-blue-300">
               <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
@@ -116,7 +116,7 @@ export default function HomePage() {
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, delay: 0.1 }}
-            className="lg:col-span-6"
+            className="lg:col-span-7"
           >
             <HeroConstellation />
           </motion.div>
