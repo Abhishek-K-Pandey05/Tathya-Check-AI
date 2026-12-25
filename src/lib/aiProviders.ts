@@ -27,6 +27,15 @@ const FALLBACK_ORDER: AIModelId[] = [
   "grok",
 ];
 
+// Assign distinct hosted models on Groq/OpenAI-compatible fallback so that
+// comparing multiple slots side-by-side never returns duplicate responses from
+// the exact same model weights when direct API keys fail or are missing.
+const DISTINCT_GROQ_FALLBACK_MODEL: Partial<Record<AIModelId, string>> = {
+  chatgpt: "openai/gpt-oss-20b",
+  claude: "qwen/qwen3.8-27b",
+  grok: "allam-2-7b",
+};
+
 export function getConfiguredModelIds(): AIModelId[] {
   const configured: AIModelId[] = [];
   if (process.env.OPENAI_API_KEY) configured.push("chatgpt");
@@ -330,7 +339,34 @@ export async function generateAIAnswer(
     };
   }
 
-  // 3. Auto-fallback to another working configured live cloud provider (transparently labeled)
+  // 3. For models whose direct key failed/is missing, use a distinct Groq-hosted
+  //    model when META_AI_API_KEY points at an OpenAI-compatible Groq endpoint
+  //    so side-by-side comparisons receive genuinely different answers.
+  const distinctGroqModel = DISTINCT_GROQ_FALLBACK_MODEL[modelId];
+  const groqBaseUrl = process.env.META_AI_BASE_URL || "https://api.groq.com/openai/v1";
+  if (
+    distinctGroqModel &&
+    process.env.META_AI_API_KEY &&
+    groqBaseUrl.includes("groq.com")
+  ) {
+    try {
+      const answer = await callOpenAICompatible(
+        groqBaseUrl,
+        process.env.META_AI_API_KEY,
+        distinctGroqModel,
+        question
+      );
+      return {
+        answer,
+        isSample: false,
+        notice: `${reasonText} — auto-fallback answered live via Groq (${distinctGroqModel}).`,
+      };
+    } catch {
+      // Fall through to generic fallback chain below
+    }
+  }
+
+  // 4. Auto-fallback to another working configured live cloud provider (transparently labeled)
   for (const fallbackId of FALLBACK_ORDER) {
     if (fallbackId === modelId || !hasApiKeyForModel(fallbackId)) continue;
     try {
@@ -348,7 +384,7 @@ export async function generateAIAnswer(
     }
   }
 
-  // 4. Final fallback: transparent Sample Demo Mode
+  // 5. Final fallback: transparent Sample Demo Mode
   const sample = matchSampleScenario(question);
   if (sample) {
     return {
