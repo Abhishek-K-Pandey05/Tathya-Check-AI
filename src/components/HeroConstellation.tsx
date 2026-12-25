@@ -125,6 +125,96 @@ const SAMPLES: PreviewSample[] = [
       },
     ],
   },
+  {
+    modelId: "deepseek",
+    modelName: "DeepSeek",
+    provider: "DeepSeek AI · Live Audit Preview",
+    prompt: "“What is the boiling point of water at sea level?”",
+    score: 94,
+    verdict: "High Reliability",
+    tone: "emerald",
+    sourcesLabel: "5 trusted sources",
+    claims: [
+      {
+        text: "Pure water boils at 100°C (212°F) at 1 atm pressure.",
+        status: "supported",
+        label: "Supported",
+        source: "nist.gov",
+      },
+      {
+        text: "Boiling point drops at higher altitudes due to lower air pressure.",
+        status: "supported",
+        label: "Supported",
+        source: "usgs.gov",
+      },
+      {
+        text: "Dissolved salt slightly raises water’s boiling temperature.",
+        status: "supported",
+        label: "Supported",
+        source: "britannica.com",
+      },
+    ],
+  },
+  {
+    modelId: "grok",
+    modelName: "Grok",
+    provider: "xAI · Live Audit Preview",
+    prompt: "“How many planets are in our solar system?”",
+    score: 58,
+    verdict: "Moderate / Mixed",
+    tone: "amber",
+    sourcesLabel: "5 trusted sources",
+    claims: [
+      {
+        text: "Eight officially recognized planets orbit the Sun.",
+        status: "supported",
+        label: "Supported",
+        source: "nasa.gov",
+      },
+      {
+        text: "Pluto was reclassified as a dwarf planet in August 2006.",
+        status: "supported",
+        label: "Supported",
+        source: "iau.org",
+      },
+      {
+        text: "Venus is the farthest rocky planet from the Sun.",
+        status: "contradicted",
+        label: "Contradicted",
+        source: "actual: Mars is farthest",
+      },
+    ],
+  },
+  {
+    modelId: "meta",
+    modelName: "Meta",
+    provider: "Meta AI (Llama) · Live Audit Preview",
+    prompt: "“How tall is Mount Everest above sea level?”",
+    score: 85,
+    verdict: "High Reliability",
+    tone: "emerald",
+    sourcesLabel: "4 trusted sources",
+    claims: [
+      {
+        text: "Official surveyed height is 8,848.86 meters (29,031.7 ft).",
+        status: "supported",
+        label: "Supported",
+        source: "usgs.gov",
+      },
+      {
+        text: "Lies on the border between Nepal and Tibet Autonomous Region.",
+        status: "supported",
+        label: "Supported",
+        source: "britannica.com",
+      },
+      {
+        text: "Tectonic uplift raises its peak by exactly 1.2 cm every year.",
+        status: "unverified",
+        label: "Unverified",
+        source: "ongoing survey",
+      },
+    ],
+  },
 ];
 
 const SMOOTH_EASE = [0.22, 1, 0.36, 1] as const;
@@ -217,7 +307,7 @@ export function HeroConstellation() {
 
   return (
     <div
-      className="relative mx-auto w-full max-w-[560px]"
+      className="relative mx-auto w-full max-w-[580px]"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -229,10 +319,10 @@ export function HeroConstellation() {
         {/* Top Accent Hairline */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
 
-        {/* Model Switcher Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+        {/* 6-Model Switcher Header */}
+        <div className="border-b border-white/[0.08] pb-3.5">
           <div
-            className="flex items-center gap-1.5 overflow-x-auto"
+            className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-between"
             role="tablist"
             aria-label="Preview AI model verification samples"
           >
@@ -245,7 +335,7 @@ export function HeroConstellation() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleSelectSample(idx)}
-                  className={`relative flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 ${
+                  className={`relative flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 sm:px-2.5 ${
                     active ? "text-white" : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
@@ -256,8 +346,8 @@ export function HeroConstellation() {
                       className="absolute inset-0 rounded-xl border border-cyan-400/35 bg-white/[0.07]"
                     />
                   )}
-                  <span className="relative z-10 flex h-4 w-4 items-center justify-center">
-                    <AIModelLogo modelId={item.modelId} size={15} />
+                  <span className="relative z-10 flex h-4 w-4 shrink-0 items-center justify-center">
+                    <AIModelLogo modelId={item.modelId} size={14} />
                   </span>
                   <span className="relative z-10 whitespace-nowrap">
                     {item.modelName}
@@ -266,21 +356,6 @@ export function HeroConstellation() {
               );
             })}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setIsManuallyPaused((prev) => !prev)}
-            aria-label={
-              isManuallyPaused ? "Resume live preview" : "Pause live preview"
-            }
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-slate-400 transition-colors hover:border-cyan-400/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
-          >
-            {isManuallyPaused ? (
-              <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
-            ) : (
-              <Pause className="h-3.5 w-3.5" />
-            )}
-          </button>
         </div>
 
         {/* Prompt + Animated Reliability Score Ring */}
@@ -472,6 +547,20 @@ export function HeroConstellation() {
               ? `${supportedCount}/${claimCount} supported · ${sample.sourcesLabel}`
               : `${sample.sourcesLabel}`}
           </span>
+          <button
+            type="button"
+            onClick={() => setIsManuallyPaused((prev) => !prev)}
+            aria-label={
+              isManuallyPaused ? "Resume live preview" : "Pause live preview"
+            }
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.03] text-slate-400 transition-colors hover:border-cyan-400/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60"
+          >
+            {isManuallyPaused ? (
+              <Play className="h-3 w-3 translate-x-[0.5px]" />
+            ) : (
+              <Pause className="h-3 w-3" />
+            )}
+          </button>
         </div>
       </div>
     </div>
