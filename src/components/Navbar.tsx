@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Crown,
+  GitCompareArrows,
   History,
   Home,
   Info,
@@ -19,6 +20,7 @@ import { useAccount } from "./AccountProvider";
 const NAV_LINKS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/verify", label: "Verify Answer", icon: ShieldCheck },
+  { href: "/compare", label: "Compare AI", icon: GitCompareArrows },
   { href: "/history", label: "Verification History", icon: History },
   { href: "/pricing", label: "Pricing", icon: Crown },
   { href: "/about", label: "About Us", icon: Info },
